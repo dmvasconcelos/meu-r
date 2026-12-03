@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meu R+ protótipo</title>
+<meta name="theme-color" content="#7d1d2c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meu R+">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for a hospital team: calm, clinical, fast to read at the bedside
+   IDEA the ward's handover board: beds in a grid, the day's exams, the reminders taped on top
+   PICTURE the bed grid itself, each bed a card with patient and its R1 / R2 / staff
+   COLOUR liver bordeaux top bar and ground, white app surface, amber for alarms and fasting
+   TYPE Inter Tight for titles, Inter for text
+   LAYOUT one phone-width column centred on the bordeaux ground; on a phone it fills the screen */
+:root{color-scheme:light dark;--bg:light-dark(#6e1a27,#2a0c12);--surf:light-dark(#ffffff,#16161a);--card:light-dark(#f7f3f2,#222127);--ink:light-dark(#1b1416,#f1ecec);--mut:light-dark(#6d6265,#a89ea1);--line:light-dark(#e6dcdb,#35313a);--wine:light-dark(#7d1d2c,#e0798a);--amb:light-dark(#b86e00,#f2b440);--ambbg:light-dark(#fff3dc,#3a2a0d);--ok:light-dark(#2d6a3e,#7fc996)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.app{max-width:480px;min-height:100%;margin:0 auto;background:var(--surf);display:flex;flex-direction:column;border-inline:1px solid color-mix(in srgb,var(--bg) 60%,#000)}
+.top{position:sticky;top:0;z-index:5;background:#7d1d2c;color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
+.top h1{font:700 22px/1.1 "Inter Tight",Inter,sans-serif;margin:0;letter-spacing:-.02em}
+.top .sub{font-size:13px;opacity:.85}
+.top .t{flex:1}
+.ib{width:44px;height:44px;border:0;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;font:600 20px/1 Inter,sans-serif;cursor:pointer;display:grid;place-items:center}
+.ib[hidden]{display:none}
+.ib:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+main{flex:1;padding:16px}
+h2{font:700 26px/1.1 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:4px 0 12px}
+h3{font:600 15px/1.3 Inter,sans-serif;margin:20px 0 8px;color:var(--mut)}
+.pend{background:var(--ambbg);border:1px solid color-mix(in srgb,var(--amb) 45%,transparent);border-radius:14px;padding:12px 14px;margin-bottom:16px}
+.pend .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pend b{font:700 16px "Inter Tight",Inter,sans-serif;color:var(--amb)}
+.pi{display:flex;gap:10px;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--amb) 25%,transparent)}
+.pi:first-of-type{border-top:0}
+.pi .tx{flex:1}
+.pi small,.meta{color:var(--mut);font-size:13px}
+.bell{flex:none;width:28px;height:28px;border-radius:50%;background:var(--amb);display:grid;place-items:center}
+.bell svg{width:15px;height:15px;fill:#fff}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 14px;margin-bottom:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.row:hover{border-color:var(--wine)}
+.row .tx{flex:1}
+.row b{display:block;font-weight:600}
+.chev{color:var(--mut);font-size:22px}
+.n{font:700 22px "Inter Tight",Inter,sans-serif;color:var(--wine);min-width:30px;text-align:center}
+.beds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bed{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card);cursor:pointer;text-align:left;font:inherit;color:var(--ink);min-height:118px}
+.bed .no{font:700 13px Inter,sans-serif;color:var(--wine)}
+.bed .pt{font:700 17px "Inter Tight",Inter,sans-serif;margin:2px 0}
+.bed .dx{font-size:13px;line-height:1.35;color:var(--mut);margin-bottom:6px}
+.bed.empty{border-style:dashed;display:flex;flex-direction:column;justify-content:center;align-items:center;color:var(--mut);background:transparent}
+.team{display:flex;flex-wrap:wrap;gap:4px}
+.tag{font-size:12px;line-height:1;padding:5px 7px;border-radius:6px;background:var(--surf);border:1px solid var(--line);white-space:nowrap}
+.tag.w{background:var(--wine);border-color:var(--wine);color:var(--surf)}
+.tag.a{background:var(--ambbg);border-color:var(--amb);color:var(--amb);font-weight:600}
+.tag.g{color:var(--ok);border-color:var(--ok)}
+.item{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;background:var(--card)}
+.item .hd{display:flex;gap:12px;align-items:baseline}
+.time{font:700 20px "Inter Tight",Inter,sans-serif;white-space:nowrap;color:var(--wine);min-width:58px}
+.item .tx{flex:1}
+.item b{font-weight:600}
+.flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.btn{min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--wine);background:var(--wine);color:var(--surf);font:600 15px Inter,sans-serif;cursor:pointer}
+.btn.o{background:transparent;color:var(--wine)}
+.btn.s{min-height:36px;padding:6px 12px;font-size:14px}
+.add{width:100%;margin-top:8px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.esc{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.esc .dh{font-size:12px;color:var(--mut);text-align:center}
+.day{border:1px solid var(--line);border-radius:8px;padding:4px;min-height:56px;font-size:12px;line-height:1.25;background:var(--card)}
+.day .d{font-weight:700}
+.day.hj{border-color:var(--wine);box-shadow:inset 0 0 0 1px var(--wine)}
+.day.off{visibility:hidden}
+.gwrap{display:flex;align-items:center;gap:6px;margin:0 -8px 6px}
+.gwrap .ar{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surf);color:var(--wine);font:700 20px/1 Inter,sans-serif;cursor:pointer;display:grid;place-items:center}
+.gwrap .ar:disabled{opacity:.3;cursor:default}
+.gchips{flex:1;display:flex;gap:8px;overflow-x:auto;scroll-behavior:smooth;scroll-snap-type:x proximity;padding:2px 2px 8px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.gchips::-webkit-scrollbar{height:6px}
+.gchips::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+.gchips button{scroll-snap-align:start}
+.gchips button{flex:none;min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 14px Inter,sans-serif;white-space:nowrap;cursor:pointer}
+.gchips button.on{background:var(--wine);border-color:var(--wine);color:var(--surf);font-weight:600}
+.lk{font:600 15px/1.4 ui-monospace,Consolas,monospace;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow-wrap:anywhere;margin:8px 0}
+.note{font-size:13px;color:var(--mut);margin:16px 0 4px}
+textarea{width:100%;min-height:260px;font:15px/1.5 ui-monospace,Consolas,monospace;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.ov{position:fixed;inset:0;background:rgba(20,5,8,.55);display:none;z-index:20;align-items:flex-end;justify-content:center}
+.ov.on{display:flex}
+.sheet{width:100%;max-width:480px;max-height:88vh;overflow:auto;background:var(--surf);border-radius:20px 20px 0 0;padding:18px 16px 24px}
+.sheet h2{font-size:22px}
+.f{display:block;margin-bottom:12px}
+.f span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.f input,.f select{width:100%;min-height:44px;font:16px Inter,sans-serif;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px}
+.ck input{width:22px;height:22px;accent-color:#7d1d2c}
+.mi{display:block;width:100%;text-align:left;min-height:52px;padding:12px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:500 16px Inter,sans-serif;cursor:pointer}
+.mi small{display:block;color:var(--mut);font-size:13px;font-weight:400}
+.seg{display:grid;gap:6px;margin-bottom:12px}
+.seg button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 15px Inter,sans-serif;text-align:left;padding:8px 12px;cursor:pointer}
+.seg button.on{border-color:var(--wine);box-shadow:inset 0 0 0 1px var(--wine);font-weight:600}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--surf);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:360px){.beds{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <button class="ib" id="back" aria-label="Voltar" hidden>&#8249;</button>
+    <div class="t"><h1>Meu R+</h1><div class="sub" id="grp"></div></div>
+    <button class="ib" id="menu" aria-label="Menu">&#9776;</button>
+  </header>
+  <main id="view"></main>
+  <p class="note" style="padding:0 16px 16px">Protótipo com pacientes e equipe fictícios. Os dados ficam só neste navegador.</p>
+</div>
+<div class="ov" id="ov"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const KEY='meur-proto-v3';
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d)};
+const WD=['dom','seg','ter','qua','qui','sex','sáb'];
+const fmt=s=>{const d=parse(s);return WD[d.getDay()]+' '+pad(d.getDate())+'/'+pad(d.getMonth()+1)};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const BELL='<svg viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.4-2h-4.8A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.8V3a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 11v5l-2 2v1h18v-1Z"/></svg>';
+const TIPOS={iguais:'Só R iguais',rplus:'Residentes com R+',so_staff:'Só staff',staff:'Equipe toda, com staff'};
+const desc=x=>x.tipo==='iguais'?'Só '+x.nivel:TIPOS[x.tipo];
+const link=c=>'https://meur.exemplo/c/'+c.cod;
+const fimMes=()=>{const d=new Date();return iso(new Date(d.getFullYear(),d.getMonth()+1,0))};
+
+function exemplo(){const eq=[
+    {id:uid(),n:'Dra. Helena Rocha',f:'Staff',tipo:'efetivo'},
+    {id:uid(),n:'Dr. Paulo Nunes',f:'Staff',tipo:'efetivo'},
+    {id:uid(),n:'Carla Mendes',f:'R+',tipo:'efetivo'},
+    {id:uid(),n:'Bruno Lins',f:'R2',tipo:'efetivo'},
+    {id:uid(),n:'Lívia Costa',f:'R2',tipo:'efetivo'},
+    {id:uid(),n:'Ana Teles',f:'R1',tipo:'efetivo'},
+    {id:uid(),n:'Rafael Sá',f:'R1',tipo:'temporario',ate:fimMes(),orig:'Clínica Médica'}
+  ];
+  const B={leitos:8,
+  pac:[
+    {id:uid(),ini:'J.M.S.',idade:58,dx:'Cirrose alcoólica, ascite volumosa',local:'1',r1:'Ana Teles',r2:'Bruno Lins',st:'Dra. Helena Rocha'},
+    {id:uid(),ini:'M.F.A.',idade:63,dx:'Hemorragia digestiva varicosa, pós-ligadura',local:'2',r1:'Rafael Sá',r2:'Lívia Costa',st:'Dr. Paulo Nunes'},
+    {id:uid(),ini:'R.C.O.',idade:41,dx:'Hepatite autoimune em indução',local:'3',r1:'Ana Teles',r2:'Bruno Lins',st:'Dra. Helena Rocha'},
+    {id:uid(),ini:'E.P.B.',idade:70,dx:'Nódulo hepático em investigação',local:'5',r1:'Rafael Sá',r2:'Lívia Costa',st:'Dr. Paulo Nunes'},
+    {id:uid(),ini:'T.L.M.',idade:52,dx:'Encefalopatia hepática grau II',local:'6',r1:'Ana Teles',r2:'Bruno Lins',st:'Dra. Helena Rocha'},
+    {id:uid(),ini:'S.R.V.',idade:47,dx:'Peritonite bacteriana espontânea',local:'UTI',r1:'Rafael Sá',r2:'Lívia Costa',st:'Dr. Paulo Nunes'},
+    {id:uid(),ini:'A.G.F.',idade:66,dx:'Icterícia a esclarecer',local:'Urgência',r1:'Ana Teles',r2:'Bruno Lins',st:'Dra. Helena Rocha'}
+  ],
+  exames:[
+    {id:uid(),hora:'08:00',pac:'Leito 2 · M.F.A.',ex:'Endoscopia digestiva alta de controle',jejum:true,antic:false,alarme:true,obs:'Jejum desde 00h'},
+    {id:uid(),hora:'10:30',pac:'Leito 5 · E.P.B.',ex:'Tomografia de abdome com contraste',jejum:true,antic:false,alarme:true,obs:'Conferir creatinina'},
+    {id:uid(),hora:'13:00',pac:'Leito 3 · R.C.O.',ex:'Biópsia hepática percutânea',jejum:true,antic:true,alarme:true,obs:'Usa anticoagulante: confirmar suspensão com o staff'},
+    {id:uid(),hora:'15:00',pac:'Leito 1 · J.M.S.',ex:'Paracentese de alívio',jejum:false,antic:false,alarme:false,obs:'No leito'}
+  ],
+  elet:[
+    {id:uid(),data:plus(2),nome:'Joana Pereira (fictícia)',reg:'204.518',fone:'(83) 90000-1111',mot:'Biópsia hepática'},
+    {id:uid(),data:plus(6),nome:'Marcos Albuquerque (fictício)',reg:'198.077',fone:'(83) 90000-2222',mot:'Avaliação pré-transplante'},
+    {id:uid(),data:plus(13),nome:'Célia Duarte (fictícia)',reg:'211.340',fone:'(83) 90000-3333',mot:'Quimioembolização'}
+  ],
+  par:[
+    {id:uid(),pac:'C.A.R., 55 a',setor:'Cardiologia · leito 12',res:'Bruno Lins',st:'pendente',txt:''},
+    {id:uid(),pac:'F.S.L., 38 a',setor:'Obstetrícia · leito 4',res:'Lívia Costa',st:'pendente',txt:''},
+    {id:uid(),pac:'L.M.P., 61 a',setor:'Clínica Médica · leito 20',res:'Carla Mendes',st:'respondido',txt:''}
+  ],
+  teo:[
+    {id:uid(),data:plus(1),tema:'Manejo da ascite refratária',res:'Ana Teles'},
+    {id:uid(),data:plus(8),tema:'Artigo: escores prognósticos na cirrose',res:'Bruno Lins'},
+    {id:uid(),data:plus(15),tema:'Caso clínico: hepatite autoimune',res:'Rafael Sá'}
+  ],
+  pend:[
+    {id:uid(),txt:'Leito 1: resultado da cultura do líquido ascítico sai amanhã, olhar antes da visita',por:'Dra. Helena Rocha · Staff',hora:'07:00'},
+    {id:uid(),txt:'Leito 6: reavaliar dose da lactulose',por:'Carla Mendes · R+',hora:'07:30'}
+  ]};
+  return montar(eq,B)}
+const vazio=()=>({leitos:8,pac:[],exames:[],elet:[],par:[],teo:[],pend:[]});
+function montar(eq,B){
+  const ids=f=>eq.filter(m=>!f||f.includes(m.f)).map(m=>m.id);
+  B.pac.forEach(p=>p.orig=uid());B.par.forEach(p=>p.orig=uid());
+  const cp=(arr,ix)=>ix.map(i=>({...arr[i],id:uid()}));
+  const d2={leitos:8,pac:cp(B.pac,[0,2,4]),exames:cp(B.exames,[0,2]),elet:[],par:cp(B.par,[0,1]),teo:cp(B.teo,[0,1,2]),pend:[{id:uid(),txt:'Dividir os pareceres de amanhã antes das 8h',por:'Carla Mendes · R+',hora:'07:00'}]};
+  const d3={leitos:8,pac:cp(B.pac,[0,2]),exames:cp(B.exames,[2]),elet:[],par:[],teo:cp(B.teo,[0]),pend:[{id:uid(),txt:'Leito 3: levar o termo da biópsia assinado para a visita',por:'Ana Teles · R1',hora:'06:45'}]};
+  const d4={leitos:8,pac:cp(B.pac,[1,3]),exames:[],elet:cp(B.elet,[1]),par:cp(B.par,[2]),teo:[],pend:[{id:uid(),txt:'Leito 5: levar o caso para a reunião de transplante',por:'Dr. Paulo Nunes · Staff',hora:'08:00'}]};
+  return{eu:eq[0].id,gAtual:'g1',equipe:eq,
+  grupos:[
+    {id:'g1',nome:'Enfermaria Hepato',tipo:'staff',membros:ids()},
+    {id:'g2',nome:'Residentes da Hepato',tipo:'rplus',membros:ids(['R1','R2','R+'])},
+    {id:'g3',nome:'R1 da Hepato',tipo:'iguais',nivel:'R1',membros:ids(['R1'])},
+    {id:'g4',nome:'Staff da Hepato',tipo:'so_staff',membros:ids(['Staff'])}
+  ],
+  dados:{g1:B,g2:d2,g3:d3,g4:d4},
+  convites:[{id:uid(),cod:'K7P2QX',g:'g1',f:'R1',tipo:'temporario',por:'Dra. Helena Rocha'}]}}
+/* each group keeps its own patients, exams, consults, reminders: S.pac etc. point at the current group's data */
+const CH=['leitos','pac','exames','elet','par','teo','pend'];
+function ligar(o){CH.forEach(k=>Object.defineProperty(o,k,{configurable:true,enumerable:false,get(){const g=o.gAtual;if(!o.dados[g])o.dados[g]=vazio();return o.dados[g][k]},set(v){if(!o.dados[o.gAtual])o.dados[o.gAtual]=vazio();o.dados[o.gAtual][k]=v}}));return o}
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+if(!S||!S.dados)S=exemplo();
+ligar(S);
+const gr=()=>S.grupos.find(x=>x.id===S.gAtual)||S.grupos[0];
+const pessoa=id=>S.equipe.find(m=>m.id===id);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let view='home',arg=null,ultimo=null;
+const $=id=>document.getElementById(id);
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2200)};
+const nomes=f=>{const G=gr();const l=S.equipe.filter(m=>G.membros.includes(m.id)&&(!f||f.includes(m.f))).map(m=>m.n);return l.length?l:['—']};
+const curto=n=>n.replace(/^(Dra?\.) /,'$1 ').split(' ').slice(0,2).join(' ');
+
+function go(v,a){view=v;arg=a;render();window.scrollTo(0,0)}
+function render(){
+  const G=gr();$('grp').textContent=G.nome+' · '+desc(G);
+  $('back').hidden=view==='home';
+  $('view').innerHTML=(V[view]||V.home)();
+  const gc=$('gchips');
+  if(gc){const on=gc.querySelector('.on');gc.style.scrollBehavior='auto';if(on)gc.scrollLeft=Math.max(0,on.offsetLeft-gc.offsetLeft-40);gc.style.scrollBehavior='';
+    const pv=$('gprev'),nx=$('gnext');
+    const upd=()=>{pv.disabled=gc.scrollLeft<4;nx.disabled=gc.scrollLeft+gc.clientWidth>=gc.scrollWidth-4};
+    upd();gc.addEventListener('scroll',upd,{passive:true});
+    gc.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)&&gc.scrollWidth>gc.clientWidth){gc.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false})}
+}
+const V={};
+V.home=()=>{
+  const ocup=S.pac.filter(p=>/^\d+$/.test(p.local)).length,fora=S.pac.length-ocup;
+  const pj=S.exames.filter(e=>e.jejum).length;
+  const prox=S.teo.slice().sort((a,b)=>a.data<b.data?-1:1)[0];
+  const hoje=escalaDe(iso(new Date()));
+  const pp=S.par.filter(p=>p.st==='pendente').length;
+  const rows=[
+    ['int',ocup+'/'+S.leitos,'Internados',fora?fora+' fora do setor (urgência / UTI)':'Nenhum fora do setor'],
+    ['exa',S.exames.length,'Exames do dia',pj+' com jejum · '+S.exames.filter(e=>e.antic).length+' com anticoagulante'],
+    ['ele',S.elet.length,'Internamentos eletivos','Próximo: '+(S.elet[0]?fmt(S.elet[0].data):'nenhum')],
+    ['teo',S.teo.length,'Atividades teóricas',prox?'Próxima: '+fmt(prox.data)+' · '+curto(prox.res):'Nenhuma marcada'],
+    ['escala','',  'Escala mensal','Hoje: '+(hoje||'sem escala')],
+    ['par',pp,'Pareceres',pp+' pendente'+(pp===1?'':'s')]
+  ];
+  const G=gr();
+  return `<div class="gwrap"><button class="ar" id="gprev" aria-label="Grupos anteriores">&#8249;</button><div class="gchips" id="gchips" role="tablist">${S.grupos.map(x=>`<button role="tab" aria-selected="${x.id===G.id}" data-grp="${x.id}" class="${x.id===G.id?'on':''}">${esc(x.nome)}</button>`).join('')}</div><button class="ar" id="gnext" aria-label="Próximos grupos">&#8250;</button></div><p class="meta" style="margin:0 0 12px">${G.membros.length?`Só ${G.membros.length===1?'1 pessoa':'as '+G.membros.length+' pessoas'} de ${esc(G.nome)} ${G.membros.length===1?'vê':'veem'} o que está abaixo.`:`Ninguém entrou em ${esc(G.nome)} ainda.`}</p>`+pendHtml()+rows.map(r=>`<button class="row" data-go="${r[0]}"><span class="n">${esc(r[1])}</span><span class="tx"><b>${r[2]}</b><span class="meta">${esc(r[3])}</span></span><span class="chev">&#8250;</span></button>`).join('');
+};
+function pendHtml(){
+  return `<section class="pend"><div class="hd"><b>Pendências maiores</b><button class="btn s o" data-act="addPend">Adicionar</button></div>`+
+  (S.pend.length?S.pend.map(p=>`<div class="pi"><span class="bell">${BELL}</span><div class="tx">${esc(p.txt)}<br><small>${esc(p.por)} · toca amanhã às ${esc(p.hora)}</small></div><button class="ib" style="background:none;color:var(--mut);width:36px;height:36px" data-del="pend" data-id="${p.id}" aria-label="Concluir">&#10003;</button></div>`).join(''):'<p class="meta">Nenhuma pendência para amanhã.</p>')+`</section>`;
+}
+function bedHtml(p,label){
+  if(!p)return `<button class="bed empty" data-act="addPac" data-l="${label}"><span class="no">Leito ${label}</span>+ Internar paciente</button>`;
+  return `<button class="bed" data-pac="${p.id}"><div class="no">${/^\d+$/.test(p.local)?'Leito '+esc(p.local):esc(p.local)}</div><div class="pt">${esc(p.ini)} <span class="meta">${esc(p.idade)} a</span></div><div class="dx">${esc(p.dx)}</div><div class="team"><span class="tag">R1 ${esc(curto(p.r1))}</span><span class="tag">R2 ${esc(curto(p.r2))}</span><span class="tag w">${esc(curto(p.st))}</span></div></button>`;
+}
+V.int=()=>{
+  let h='<h2>Internados</h2><div class="beds">';
+  for(let i=1;i<=S.leitos;i++)h+=bedHtml(S.pac.find(p=>p.local===String(i)),i);
+  h+='</div><h3>Fora do setor</h3><div class="beds">'+S.pac.filter(p=>!/^\d+$/.test(p.local)).map(p=>bedHtml(p)).join('')+'</div>';
+  return h+`<div class="bar"><button class="btn o" data-act="addPac" data-l="Urgência">+ Paciente fora do setor</button><button class="btn o" data-act="leitos">Leitos: ${S.leitos}</button></div>`;
+};
+V.exa=()=>`<h2>Exames do dia</h2>`+S.exames.slice().sort((a,b)=>a.hora<b.hora?-1:1).map(e=>`<div class="item"><div class="hd"><span class="time">${esc(e.hora)}</span><div class="tx"><b>${esc(e.ex)}</b><div class="meta">${esc(e.pac)}${e.obs?' · '+esc(e.obs):''}</div></div></div><div class="flags">${e.jejum?'<span class="tag a">Jejum</span>':''}${e.antic?'<span class="tag a">Suspender anticoagulante</span>':''}${e.alarme?'<span class="tag g">Alarme na véspera às 20h</span>':'<span class="tag">Sem alarme</span>'}<button class="btn s o" data-del="exames" data-id="${e.id}">Feito</button></div></div>`).join('')+`<button class="btn add" data-act="addExa">+ Adicionar exame</button>`;
+V.ele=()=>`<h2>Internamentos eletivos</h2>`+S.elet.slice().sort((a,b)=>a.data<b.data?-1:1).map(e=>`<div class="item"><div class="hd"><span class="time">${fmt(e.data).slice(4)}</span><div class="tx"><b>${esc(e.nome)}</b><div class="meta">${esc(e.mot)} · ${fmt(e.data).slice(0,3)}</div><div class="meta">Registro ${esc(e.reg)} · ${esc(e.fone)}</div></div></div><div class="flags"><button class="btn s o" data-del="elet" data-id="${e.id}">Internou</button></div></div>`).join('')+`<button class="btn add" data-act="addEle">+ Programar internamento</button>`;
+V.teo=()=>`<h2>Atividades teóricas</h2>`+S.teo.slice().sort((a,b)=>a.data<b.data?-1:1).map(t=>`<div class="item"><div class="hd"><span class="time">${fmt(t.data).slice(4)}</span><div class="tx"><b>${esc(t.tema)}</b><div class="meta">${fmt(t.data).slice(0,3)} · ${esc(t.res)}</div></div></div></div>`).join('')+`<button class="btn add" data-act="addTeo">+ Marcar atividade</button>`;
+V.par=()=>`<h2>Pareceres</h2>`+S.par.map(p=>`<button class="row" data-parecer="${p.id}"><span class="tx"><b>${esc(p.pac)}</b><span class="meta">${esc(p.setor)} · ${esc(p.res)}</span>${tambem(p)}</span><span class="tag ${p.st==='pendente'?'a':'g'}">${p.st}</span></button>`).join('')+(S.par.length?'':'<p class="meta">Nenhum parecer neste grupo.</p>')+`<button class="btn add" data-act="addPar">+ Novo parecer</button>`;
+/* groups that also hold a copy of this consult */
+const comCopia=(p,k)=>Object.keys(S.dados).filter(g=>g===S.gAtual||(p.orig&&S.dados[g][k].some(x=>x.orig===p.orig)));
+const tambem=(p,k='par')=>{if(!p.orig)return '';const o=Object.entries(S.dados).filter(([g,d])=>g!==S.gAtual&&d[k].some(x=>x.orig===p.orig)).map(([g])=>S.grupos.find(x=>x.id===g)?.nome).filter(Boolean);return o.length?`<span class="meta" style="display:block">Também em: ${esc(o.join(', '))}</span>`:''};
+const meusGrupos=()=>S.grupos.filter(g=>g.membros.includes(S.eu)||g.id===S.gAtual);
+const gchk=excl=>meusGrupos().filter(g=>!(excl||[]).includes(g.id)).map(g=>`<label class="ck"><input type="checkbox" name="gp" value="${g.id}"${!excl&&g.id===S.gAtual?' checked':''}> ${esc(g.nome)} <span class="meta">· ${esc(desc(g))}</span></label>`).join('');
+const grad=excl=>meusGrupos().filter(g=>!excl.includes(g.id)).map((g,i)=>`<label class="ck"><input type="radio" name="gp" value="${g.id}"${i?'':' checked'}> ${esc(g.nome)} <span class="meta">· ${esc(desc(g))}</span></label>`).join('');
+/* where the patient lands in another group: same bed if free there, otherwise waiting for a bed */
+const localEm=(g,l)=>{const d=S.dados[g];if(!/^\d+$/.test(l))return l;return +l>d.leitos||d.pac.some(x=>x.local===l)?'Aguardando leito':l};
+let pacSel=null;
+const gmarc=()=>[...document.querySelectorAll('input[name=gp]:checked')].map(i=>i.value);
+function mandar(p,gs){for(const g of gs){if(!S.dados[g])S.dados[g]=vazio();S.dados[g].par.unshift({...p,id:uid()})}}
+const MODELO=p=>`PARECER DA HEPATOLOGIA\n\nPaciente: ${p.pac}\nSolicitante: ${p.setor}\nMotivo da solicitação:\n\nHistória clínica:\n\nExames relevantes:\n\nImpressão:\n\nConduta sugerida:\n\nResidente: ${p.res}\nStaff:`;
+V.pdet=()=>{const p=S.par.find(x=>x.id===arg);if(!p)return V.par();return `<h2>${esc(p.pac)}</h2><p class="meta">${esc(p.setor)} · ${esc(p.res)}</p>${tambem(p)}<textarea id="ptxt">${esc(p.txt||MODELO(p))}</textarea><div class="bar"><button class="btn" data-act="savePar">Salvar</button><button class="btn o" data-act="copyPar">Copiar texto</button><button class="btn o" data-act="donePar">${p.st==='pendente'?'Marcar respondido':'Reabrir'}</button><button class="btn o" data-act="sendPar">Enviar para outro grupo</button></div>`};
+function escalaDe(s){const r=nomes(['R1','R2','R+']);if(r[0]==='—')return '';const d=parse(s);return r[(d.getDate()+d.getMonth())%r.length]}
+V.escala=()=>{
+  const t=new Date(),y=t.getFullYear(),m=t.getMonth(),n=new Date(y,m+1,0).getDate(),off=new Date(y,m,1).getDay();
+  const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  let h=`<h2>Escala de ${MES[m]}</h2><div class="esc">`+WD.map(w=>`<div class="dh">${w}</div>`).join('');
+  for(let i=0;i<off;i++)h+='<div class="day off"></div>';
+  for(let d=1;d<=n;d++){const s=y+'-'+pad(m+1)+'-'+pad(d);h+=`<div class="day${d===t.getDate()?' hj':''}"><div class="d">${d}</div>${esc((escalaDe(s)||'').split(' ')[0])}</div>`}
+  return h+'</div><p class="note">Exemplo de plantão por dia. O formato real da escala ainda vai ser definido com a Marina.</p>';
+};
+V.equipe=()=>{const G=gr();const cv=S.convites.filter(c=>c.g===G.id);
+  return `<h2>${esc(G.nome)}</h2><p class="meta" style="margin-top:-6px">${esc(desc(G))} · ${G.membros.length} pessoa${G.membros.length===1?'':'s'}</p>`+
+  G.membros.map(pessoa).filter(Boolean).map(m=>`<div class="item"><div class="hd"><span class="time" style="font-size:16px">${esc(m.f)}</span><div class="tx"><b>${esc(m.n)}${m.id===S.eu?' (você)':''}</b><div class="meta">${m.tipo==='temporario'?'Temporário · '+esc(m.orig||'rodízio')+' · sai em '+fmt(m.ate):'Membro efetivo'}</div></div>${m.id===S.eu?'':`<button class="btn s o" data-rm="${m.id}">Tirar</button>`}</div></div>`).join('')+
+  `<h3>Convites pendentes</h3>`+(cv.length?cv.map(c=>`<div class="item"><div class="hd"><span class="time" style="font-size:16px">${esc(c.f)}</span><div class="tx"><b class="lk" style="padding:0;border:0;background:none">${esc(link(c))}</b><div class="meta">${c.tipo==='temporario'?'Residente temporário':'Membro efetivo'} · ainda não abriu</div></div></div><div class="flags"><button class="btn s o" data-act="copyLink" data-c="${c.id}">Copiar link</button><button class="btn s o" data-act="verConvite" data-c="${c.id}">Ver como o convidado vê</button><button class="btn s o" data-del="convites" data-id="${c.id}">Cancelar</button></div></div>`).join(''):'<p class="meta">Nenhum convite esperando.</p>')+
+  `<div class="bar"><button class="btn" data-act="addExist">+ Adicionar quem já usa o app</button><button class="btn o" data-act="convidar">Convidar por link</button></div><h3>Zona de cuidado</h3><button class="btn o add" style="border-color:#b3261e;color:#b3261e" data-act="delGrupo">Excluir este grupo</button>`};
+V.convite=()=>{const c=S.convites.find(x=>x.id===arg);if(!c)return '<h2>Convite usado</h2><p>Este link já foi usado ou cancelado.</p>';const G=S.grupos.find(x=>x.id===c.g);
+  return `<h2>Você foi convidado</h2><div class="item"><b>${esc(G.nome)}</b><div class="meta">${esc(desc(G))} · convite de ${esc(c.por)}</div><div class="flags"><span class="tag w">Entra como ${esc(c.f)}</span><span class="tag">${c.tipo==='temporario'?'Temporário até '+fmt(fimMes()):'Membro efetivo'}</span></div></div>
+  <form data-form="entrar">${inp('cn','Seu nome')}${inp('ce','E-mail','email')}${inp('cc','Celular, para receber os alarmes','tel')}${c.tipo==='temporario'?inp('co','Vem de qual serviço','text','','Clínica Médica'):''}<p class="meta">Na versão real, a pessoa confirma o e-mail com um código e o link só vale uma vez.</p><button class="btn add" type="submit">Entrar no grupo</button></form>`};
+
+/* sheet forms */
+function openSheet(html){$('sheet').innerHTML=html;$('ov').classList.add('on');const f=$('sheet').querySelector('input,select,button');f&&f.focus()}
+function close(){$('ov').classList.remove('on')}
+function sel(id,label,opts,v){return `<label class="f"><span>${label}</span><select id="${id}">${opts.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`}
+function inp(id,label,type,v,ph){return `<label class="f"><span>${label}</span><input id="${id}" type="${type||'text'}" value="${esc(v||'')}" placeholder="${esc(ph||'')}"></label>`}
+function form(title,body,act){openSheet(`<h2>${title}</h2><form data-form="${act}">${body}<div class="bar"><button class="btn" type="submit">Salvar</button><button class="btn o" type="button" data-act="close">Cancelar</button></div></form>`)}
+const val=id=>($(id)?.type==='checkbox'?$(id).checked:($(id)?.value||'').trim());
+const pode=(G,f)=>G.tipo==='staff'||(G.tipo==='so_staff'?f==='Staff':G.tipo==='rplus'?f!=='Staff':f===G.nivel);
+const chk=l=>l.map(m=>`<label class="ck" data-f="${esc(m.f)}"><input type="checkbox" name="mb" value="${m.id}"> ${esc(m.n)} <span class="meta">· ${esc(m.f)}${m.tipo==='temporario'?', temporário':''}</span></label>`).join('');
+const marcados=()=>[...document.querySelectorAll('input[name=mb]:checked')].map(i=>i.value);
+function filtro(){const t=$('gt'),v=$('gv');if(!t)return;const tipo=Object.keys(TIPOS).find(k=>TIPOS[k]===t.value);v.closest('label').style.display=tipo==='iguais'?'':'none';
+  document.querySelectorAll('#mbs .ck').forEach(l=>{const ok=pode({tipo,nivel:v.value},l.dataset.f);l.style.display=ok?'':'none';if(!ok)l.querySelector('input').checked=false})}
+document.addEventListener('change',e=>{if(e.target.id==='gt'||e.target.id==='gv')filtro()});
+const livres=()=>{const a=[];for(let i=1;i<=S.leitos;i++)if(!S.pac.some(p=>p.local===String(i)))a.push(String(i));return a};
+
+const A={
+  close,
+  menu:()=>{const G=gr();openSheet(`<h2>Menu</h2><h3 style="margin-top:0">Seus grupos</h3><div class="seg">${S.grupos.map(x=>`<button data-grp="${x.id}" class="${x.id===G.id?'on':''}">${esc(x.nome)}<small class="meta" style="display:block;font-weight:400">${esc(desc(x))} · ${x.membros.length} pessoa${x.membros.length===1?'':'s'}</small></button>`).join('')}</div>
+   <button class="mi" data-act="addGrupo">+ Criar grupo<small>Cada grupo tem os próprios pacientes, pareceres e pendências</small></button>
+   <button class="mi" data-act="convidar">Convidar pessoas para ${esc(G.nome)}<small>A pessoa se cadastra por um link</small></button>
+   <button class="mi" data-act="verEquipe">Membros e convites<small>${G.membros.length} no grupo · ${S.convites.filter(c=>c.g===G.id).length} convite(s) esperando</small></button>
+   <button class="mi" data-act="addPac">Adicionar paciente</button>
+   <button class="mi" data-act="alta">Dar alta a paciente</button>
+   <button class="mi" data-act="reset">Restaurar exemplos<small>Apaga o que foi digitado neste protótipo</small></button>`)},
+  verEquipe:()=>{close();go('equipe')},
+  sharePac:(el)=>{pacSel=el.dataset.id;const p=S.pac.find(x=>x.id===pacSel);const l=gchk(comCopia(p,'pac'));if(!l)return semGrupo(p);form('Compartilhar '+esc(p.ini),`<p class="meta">O paciente continua aqui e passa a aparecer também nos grupos marcados. Cada grupo atualiza e dá alta na sua parte.</p>`+l,'sharePac')},
+  movePac:(el)=>{pacSel=el.dataset.id;const p=S.pac.find(x=>x.id===pacSel);const l=grad(comCopia(p,'pac'));if(!l)return semGrupo(p);form('Mover '+esc(p.ini),`<p class="meta">O paciente sai de ${esc(gr().nome)} e vai para o grupo escolhido.</p>`+l,'movePac')},
+  delGrupo:()=>{const G=gr(),d=S.dados[G.id]||vazio();if(S.grupos.length===1)return openSheet(`<h2>Não dá para excluir</h2><p>${esc(G.nome)} é o único grupo. Crie outro antes de excluir este.</p><div class="bar"><button class="btn o" data-act="close">Fechar</button></div>`);
+    openSheet(`<h2>Excluir ${esc(G.nome)}?</h2><p>Some para ${G.membros.length===1?'a única pessoa':'as '+G.membros.length+' pessoas'} do grupo, junto com tudo o que só existe nele: ${d.pac.length} paciente(s), ${d.par.length} parecer(es), ${d.exames.length} exame(s) e ${d.pend.length} pendência(s). Isso não pode ser desfeito.</p><p class="meta">As pessoas continuam no app e nos outros grupos. Pareceres enviados para outros grupos continuam lá.</p><div class="bar"><button class="btn" style="background:#b3261e;border-color:#b3261e" data-act="delGrupoOk">Excluir grupo</button><button class="btn o" data-act="close">Cancelar</button></div>`)},
+  delGrupoOk:()=>{const G=gr();S.grupos=S.grupos.filter(x=>x!==G);delete S.dados[G.id];S.convites=S.convites.filter(c=>c.g!==G.id);S.gAtual=S.grupos[0].id;save();close();go('home');toast(G.nome+' excluído')},
+  addPac:(el)=>{const l=el?.dataset.l;const ops=[...livres().map(x=>'Leito '+x),'Urgência','UTI'];form('Internar paciente',inp('fi','Iniciais','text','','J.M.S.')+inp('fa','Idade','number')+inp('fd','Diagnóstico')+sel('fl','Local',ops,l?(/^\d+$/.test(l)?'Leito '+l:l):ops[0])+sel('f1','R1',nomes(['R1'])) +sel('f2','R2',nomes(['R2','R+']))+sel('fs','Staff',nomes(['Staff'])),'pac')},
+  alta:()=>openSheet(`<h2>Dar alta</h2>`+S.pac.map(p=>`<button class="mi" data-alta="${p.id}">${esc(p.ini)} <small>${/^\d+$/.test(p.local)?'Leito '+esc(p.local):esc(p.local)} · ${esc(p.dx)}</small></button>`).join('')+`<div class="bar"><button class="btn o" data-act="close">Fechar</button></div>`),
+  addGrupo:()=>{form('Criar grupo',inp('gn','Nome do grupo','text','','R2 da Hepato')+sel('gt','Quem participa',Object.values(TIPOS))+sel('gv','Se for só R iguais, qual R',['R1','R2','R+'])+`<h3>Quem já usa o app</h3><div id="mbs">${chk(S.equipe.filter(m=>m.id!==S.eu))}</div><p class="meta">Quem ainda não tem cadastro você convida por link depois. Num grupo só de R iguais, só entra quem é daquele R: se você não for, você cria, mas não participa.</p>`,'grupo');filtro()},
+  addExist:()=>{const G=gr();const l=S.equipe.filter(m=>!G.membros.includes(m.id)&&pode(G,m.f));if(!l.length)return openSheet(`<h2>Ninguém para adicionar</h2><p>Todo mundo que já usa o app e pode entrar em ${esc(G.nome)} já está nele. Para alguém novo, use o convite por link.</p><div class="bar"><button class="btn" data-act="convidar">Convidar por link</button><button class="btn o" data-act="close">Fechar</button></div>`);form('Adicionar a '+esc(G.nome),`<p class="meta">Pessoas que já usam o app e podem entrar neste grupo (${esc(desc(G))}).</p>`+chk(l),'exist')},
+  convidar:()=>{const G=gr();form('Convidar para '+esc(G.nome),(G.tipo==='iguais'?`<p class="meta">Grupo só de ${esc(G.nivel)}: quem entrar por este link entra como ${esc(G.nivel)}.</p>`:sel('cf','Função de quem vai entrar',G.tipo==='staff'?['R1','R2','R+','Staff']:G.tipo==='so_staff'?['Staff']:['R1','R2','R+']))+sel('cv','Vínculo',['Membro efetivo','Residente temporário (sai no fim do mês)']),'convite')},
+  linkSheet:(c)=>{const G=S.grupos.find(x=>x.id===c.g);openSheet(`<h2>Link de convite</h2><p>Mande pelo WhatsApp. Quem abrir faz o cadastro e já entra em <b>${esc(G.nome)}</b> como ${esc(c.f)}${c.tipo==='temporario'?', temporário até '+fmt(fimMes()):''}.</p><div class="lk">${esc(link(c))}</div><p class="meta">Vale por 7 dias e para uma pessoa só. Endereço ilustrativo do protótipo.</p><div class="bar"><button class="btn" data-act="copyLink" data-c="${c.id}">Copiar link</button><button class="btn o" data-act="verConvite" data-c="${c.id}">Ver como o convidado vê</button><button class="btn o" data-act="close">Fechar</button></div>`)},
+  copyLink:async(el)=>{const c=S.convites.find(x=>x.id===el.dataset.c);try{await navigator.clipboard.writeText(link(c));toast('Link copiado')}catch(e){toast('Não deu para copiar aqui')}},
+  verConvite:(el)=>{close();go('convite',el.dataset.c)},
+  addPend:()=>form('Pendência para amanhã',inp('pt','O que lembrar')+sel('pp','Quem está pedindo',S.equipe.map(m=>m.n+' · '+m.f))+inp('ph','Hora do alarme','time','07:00'),'pend'),
+  addExa:()=>form('Exame do dia',inp('eh','Hora','time','09:00')+sel('ep','Paciente',S.pac.map(p=>(/^\d+$/.test(p.local)?'Leito '+p.local:p.local)+' · '+p.ini))+inp('ee','Exame')+inp('eo','Observação')+`<label class="ck"><input type="checkbox" id="ej"> Precisa de jejum</label><label class="ck"><input type="checkbox" id="ea"> Suspender anticoagulante</label><label class="ck"><input type="checkbox" id="eal" checked> Alarme na véspera às 20h</label>`,'exa'),
+  addEle:()=>form('Internamento eletivo',inp('vd','Data','date',plus(7))+inp('vn','Nome')+inp('vr','Registro')+inp('vf','Telefone','tel')+inp('vm','Motivo'),'ele'),
+  addTeo:()=>form('Atividade teórica',inp('td','Data','date',plus(7))+inp('tt','Tema')+sel('tr','Residente responsável',nomes(['R1','R2','R+'])),'teo'),
+  addPar:()=>form('Novo parecer',inp('qp','Paciente','text','','Iniciais, idade')+inp('qs','Setor e leito que pediu')+sel('qr','Residente responsável',nomes(['R1','R2','R+']))+`<h3>Para quais grupos vai</h3><p class="meta" style="margin-top:-4px">Só quem está nos grupos marcados vê este parecer.</p>`+gchk(),'par'),
+  sendPar:()=>{const p=S.par.find(x=>x.id===arg);p.txt=$('ptxt').value;save();const ja=Object.keys(S.dados).filter(g=>g===S.gAtual||(p.orig&&S.dados[g].par.some(x=>x.orig===p.orig)));const l=gchk(ja);if(!l)return openSheet(`<h2>Nenhum outro grupo</h2><p>Este parecer já está em todos os grupos de que você participa. Para mandar para outras pessoas, crie um grupo novo.</p><div class="bar"><button class="btn o" data-act="close">Fechar</button></div>`);form('Enviar parecer',`<p class="meta">Vai uma cópia com o texto como está agora. Depois, cada grupo atualiza a sua.</p>`+l,'sendPar')},
+  leitos:()=>form('Leitos da enfermaria',inp('ln','Quantos leitos','number',S.leitos),'leitos'),
+  savePar:()=>{const p=S.par.find(x=>x.id===arg);p.txt=$('ptxt').value;save();toast('Parecer salvo')},
+  copyPar:async()=>{try{await navigator.clipboard.writeText($('ptxt').value);toast('Texto copiado')}catch(e){$('ptxt').select();toast('Selecionado: use Ctrl+C')}},
+  donePar:()=>{const p=S.par.find(x=>x.id===arg);p.txt=$('ptxt').value;p.st=p.st==='pendente'?'respondido':'pendente';save();render()},
+  reset:()=>openSheet(`<h2>Restaurar exemplos?</h2><p>Tudo o que foi digitado neste protótipo some e voltam os dados fictícios.</p><div class="bar"><button class="btn" data-act="resetOk">Restaurar</button><button class="btn o" data-act="close">Cancelar</button></div>`),
+  resetOk:()=>{S=ligar(exemplo());save();close();go('home');toast('Exemplos restaurados')}
+};
+/* discharge removes the patient from every group that holds a copy */
+function darAlta(p){let n=0;for(const d of Object.values(S.dados)){const a=d.pac.length;d.pac=d.pac.filter(x=>x.id!==p.id&&!(p.orig&&x.orig===p.orig));n+=a>d.pac.length?1:0}save();close();render();toast(n>1?'Alta registrada em '+n+' grupos':'Alta registrada')}
+function semGrupo(p){openSheet(`<h2>Nenhum outro grupo</h2><p>${esc(p.ini)} já está em todos os grupos de que você participa.</p><div class="bar"><button class="btn o" data-act="close">Fechar</button></div>`)}
+function levar(p,gs){if(!p.orig)p.orig=uid();const sem=[];for(const g of gs){if(!S.dados[g])S.dados[g]=vazio();const l=localEm(g,p.local);if(l!==p.local)sem.push(S.grupos.find(x=>x.id===g).nome);S.dados[g].pac.push({...p,id:uid(),local:l})}return sem.length?' · sem leito livre em '+sem.join(', ')+', ficou em "Aguardando leito"':''}
+const SAVE={
+  sharePac:()=>{const p=S.pac.find(x=>x.id===pacSel);const gs=gmarc();if(!gs.length)return 'Marque pelo menos um grupo';const obs=levar(p,gs);return 'Compartilhado com '+gs.map(g=>S.grupos.find(x=>x.id===g).nome).join(', ')+obs},
+  movePac:()=>{const p=S.pac.find(x=>x.id===pacSel);const gs=gmarc();if(!gs.length)return 'Marque um grupo';const obs=levar(p,gs);S.pac=S.pac.filter(x=>x!==p);return 'Movido para '+S.grupos.find(x=>x.id===gs[0]).nome+obs},
+  pac:()=>{const l=val('fl').replace('Leito ','');if(!val('fi'))return 'Preencha as iniciais';S.pac.push({id:uid(),ini:val('fi'),idade:val('fa')||'?',dx:val('fd'),local:l,r1:val('f1'),r2:val('f2'),st:val('fs')});return 'Paciente internado'},
+  grupo:()=>{if(!val('gn'))return 'Preencha o nome do grupo';const tipo=Object.keys(TIPOS).find(k=>TIPOS[k]===val('gt'));const nv=val('gv');const g={id:uid(),nome:val('gn'),tipo,membros:tipo==='iguais'&&pessoa(S.eu).f!==nv?[]:[S.eu]};if(tipo==='iguais')g.nivel=nv;const add=marcados().filter(id=>pode(g,pessoa(id).f));g.membros.push(...add);S.grupos.push(g);S.gAtual=g.id;return 'Grupo criado com '+g.membros.length+' pessoa'+(g.membros.length===1?'':'s')},
+  exist:()=>{const G=gr();const add=marcados().filter(id=>!G.membros.includes(id));if(!add.length)return 'Marque pelo menos uma pessoa';G.membros.push(...add);return add.length+(add.length===1?' pessoa adicionada':' pessoas adicionadas')},
+  convite:()=>{const G=gr();const c={id:uid(),cod:Math.random().toString(36).slice(2,8).toUpperCase(),g:G.id,f:G.tipo==='iguais'?G.nivel:val('cf'),tipo:val('cv').startsWith('Resid')?'temporario':'efetivo',por:pessoa(S.eu).n};S.convites.push(c);ultimo=c;return 'Convite criado'},
+  entrar:()=>{const c=S.convites.find(x=>x.id===arg);if(!val('cn'))return 'Preencha o seu nome';const m={id:uid(),n:val('cn'),f:c.f,tipo:c.tipo};if(c.tipo==='temporario'){m.ate=fimMes();m.orig=val('co')}S.equipe.push(m);S.grupos.find(x=>x.id===c.g).membros.push(m.id);S.convites=S.convites.filter(x=>x!==c);S.gAtual=c.g;view='equipe';return m.n.split(' ')[0]+' entrou no grupo'},
+  pend:()=>{if(!val('pt'))return 'Escreva a pendência';S.pend.push({id:uid(),txt:val('pt'),por:val('pp'),hora:val('ph')||'07:00'});return 'Alarme marcado para amanhã'},
+  exa:()=>{if(!val('ee'))return 'Escreva o exame';S.exames.push({id:uid(),hora:val('eh'),pac:val('ep'),ex:val('ee'),obs:val('eo'),jejum:val('ej'),antic:val('ea'),alarme:val('eal')});return 'Exame adicionado'},
+  ele:()=>{if(!val('vn')||!val('vd'))return 'Preencha data e nome';S.elet.push({id:uid(),data:val('vd'),nome:val('vn'),reg:val('vr'),fone:val('vf'),mot:val('vm')});return 'Internamento programado'},
+  teo:()=>{if(!val('tt')||!val('td'))return 'Preencha data e tema';S.teo.push({id:uid(),data:val('td'),tema:val('tt'),res:val('tr')});return 'Atividade marcada'},
+  par:()=>{if(!val('qp'))return 'Preencha o paciente';const gs=gmarc();if(!gs.length)return 'Marque pelo menos um grupo';mandar({pac:val('qp'),setor:val('qs'),res:val('qr'),st:'pendente',txt:'',orig:uid()},gs);return gs.length===1?'Parecer criado':'Parecer enviado para '+gs.length+' grupos'},
+  sendPar:()=>{const p=S.par.find(x=>x.id===arg);const gs=gmarc();if(!gs.length)return 'Marque pelo menos um grupo';if(!p.orig)p.orig=uid();mandar(p,gs);return 'Parecer enviado para '+gs.map(g=>S.grupos.find(x=>x.id===g).nome).join(', ')},
+  leitos:()=>{const n=Math.max(1,Math.min(40,parseInt(val('ln'))||S.leitos));const max=Math.max(0,...S.pac.map(p=>+p.local||0));if(n<max)return 'Há paciente no leito '+max;S.leitos=n;return 'Leitos atualizados'}
+};
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.id==='menu')return A.menu();
+  if(t.id==='gprev'||t.id==='gnext'){const gc=$('gchips');gc.scrollBy({left:(t.id==='gnext'?1:-1)*gc.clientWidth*.7});return}
+  if(t.id==='back')return go(view==='pdet'?'par':view==='equipe'?'home':'home');
+  if(t.dataset.go)return go(t.dataset.go);
+  if(t.dataset.parecer)return go('pdet',t.dataset.parecer);
+  if(t.dataset.grp){S.gAtual=t.dataset.grp;save();render();if(t.closest('.sheet'))A.menu();return}
+  if(t.dataset.rm){const G=gr(),m=pessoa(t.dataset.rm);return openSheet(`<h2>Tirar ${esc(m.n)}?</h2><p>${esc(m.n.split(' ')[0])} deixa de ver os pacientes, pareceres e pendências de ${esc(G.nome)}. Continua no app e nos outros grupos, e pode voltar se for adicionada de novo.</p><div class="bar"><button class="btn" data-rmok="${m.id}">Tirar do grupo</button><button class="btn o" data-act="close">Cancelar</button></div>`)}
+  if(t.dataset.rmok){const G=gr();G.membros=G.membros.filter(x=>x!==t.dataset.rmok);save();close();render();return toast('Saiu de '+G.nome)}
+  if(t.dataset.alta){const p=S.pac.find(x=>x.id===t.dataset.alta);const outros=comCopia(p,'pac').filter(g=>g!==S.gAtual).map(g=>S.grupos.find(x=>x.id===g)?.nome).filter(Boolean);
+    if(!outros.length)return darAlta(p);
+    return openSheet(`<h2>Dar alta a ${esc(p.ini)}?</h2><p>A alta vale para todos os grupos. ${esc(p.ini)} sai daqui e também de: <b>${esc(outros.join(', '))}</b>.</p><div class="bar"><button class="btn" data-altaok="${p.id}">Dar alta em todos</button><button class="btn o" data-act="close">Cancelar</button></div>`)}
+  if(t.dataset.altaok)return darAlta(S.pac.find(x=>x.id===t.dataset.altaok));
+  if(t.dataset.pac){const p=S.pac.find(x=>x.id===t.dataset.pac);return openSheet(`<h2>${esc(p.ini)}, ${esc(p.idade)} a</h2><p>${esc(p.dx)}</p><p class="meta">${/^\d+$/.test(p.local)?'Leito '+esc(p.local):esc(p.local)}<br>R1 ${esc(p.r1)}<br>R2 ${esc(p.r2)}<br>Staff ${esc(p.st)}</p>${tambem(p,'pac')}<div class="bar"><button class="btn o" data-act="sharePac" data-id="${p.id}">Compartilhar com outro grupo</button><button class="btn o" data-act="movePac" data-id="${p.id}">Mover para outro grupo</button></div><div class="bar"><button class="btn" data-alta="${p.id}">Dar alta</button><button class="btn o" data-act="close">Fechar</button></div>`)}
+  if(t.dataset.del){S[t.dataset.del]=S[t.dataset.del].filter(x=>x.id!==t.dataset.id);save();render();return}
+  if(t.dataset.act&&A[t.dataset.act]){if(t.closest('.sheet')&&!['close','resetOk','verEquipe','delGrupoOk','copyLink','verConvite'].includes(t.dataset.act))close();A[t.dataset.act](t)}
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();const k=e.target.dataset.form;const r=SAVE[k]();
+  if(/^(Preencha|Escreva|Há|Marque)/.test(r))return toast(r);
+  if(k==='grupo')view='equipe';
+  save();close();render();toast(r);
+  if(k==='convite')A.linkSheet(ultimo);
+});
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+/* remove temporary residents whose month ended */
+const hj=iso(new Date());S.equipe=S.equipe.filter(m=>m.tipo!=='temporario'||m.ate>=hj);
+render();
+}
+</script>
+</body>
+</html>
